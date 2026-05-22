@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1280" />
+<title>BP Fuel Ops Hub — Outage Prototype</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{
+    --canvas:#f6f8fb; --surface:#fff; --surface-muted:#f9fafb; --surface-sunken:#f3f5f9;
+    --ink-900:#0b1220; --ink-700:#1f2937; --ink-500:#475569; --ink-400:#64748b; --ink-300:#94a3b8; --ink-200:#cbd5e1;
+    --line:#e5e9ef; --line-strong:#d6dce5;
+    --brand-50:#eef4ff; --brand-100:#dbe7ff; --brand-500:#2563eb; --brand-600:#1d4ed8; --brand-700:#1e40af;
+    --success-50:#ecfdf5; --success-100:#d1fae5; --success-600:#059669; --success-700:#047857;
+    --warn-50:#fffaeb; --warn-100:#fef3c7; --warn-600:#d97706; --warn-700:#b45309;
+    --danger-50:#fef2f2; --danger-100:#fee2e2; --danger-600:#dc2626; --danger-700:#b91c1c;
+    --violet-50:#f5f3ff; --violet-600:#7c3aed;
+    --rail:#0b1220; --rail-hover:#131c2e; --rail-active:#1c2942; --rail-ink:#cbd5e1; --rail-ink-muted:#64748b; --rail-border:#1a2438;
+  }
+  html,body{background:var(--canvas);color:var(--ink-900);font-family:Inter,ui-sans-serif,system-ui,sans-serif;}
+  .tab-mono{font-variant-numeric:tabular-nums;}
+  .scrollbar-thin::-webkit-scrollbar{height:8px;width:8px}
+  .scrollbar-thin::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:8px}
+  .screen{display:none}
+  .screen.active{display:block}
+  .nav-item[data-active="true"]{background:var(--rail-active);color:#fff;font-weight:500}
+  .nav-item:hover{background:var(--rail-hover);color:#fff}
+  .step-active{background:var(--brand-50);border-color:var(--brand-200);color:var(--brand-700);font-weight:600}
+  .step-done{background:var(--success-50);border-color:var(--success-100);color:var(--success-700)}
+  .scenario-card[data-active="true"]{border-color:var(--brand-500);background:var(--brand-50);box-shadow:0 0 0 1px var(--brand-500) inset}
+  .stat-num{font-variant-numeric:tabular-nums;letter-spacing:-0.01em}
+</style>
+</head>
+<body class="text-[13px]">
+<div class="flex min-h-screen">
+  <!-- Sidebar -->
+  <aside class="w-[232px] shrink-0 bg-[var(--rail)] text-[var(--rail-ink)] border-r border-[var(--rail-border)] flex flex-col">
+    <div class="px-3.5 pt-3.5 pb-2 flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-md flex items-center justify-center font-extrabold text-[var(--ink-900)] text-[12px]" style="background:linear-gradient(135deg,#009f4d,#ffd400)">BP</div>
+      <div class="leading-tight"><div class="text-[12.5px] font-semibold text-white">Fuel Ops Hub</div><div class="text-[10.5px] text-[var(--rail-ink-muted)]">BP North America</div></div>
+    </div>
+    <div class="px-3.5 mt-3"><div class="text-[10px] uppercase tracking-wider font-semibold text-[var(--rail-ink-muted)] mb-1.5 px-2">Operations</div>
+      <ul class="space-y-0.5 text-[12.5px]">
+        <li><a class="nav-item flex items-center gap-2 h-8 px-2.5 rounded-md transition-colors text-[var(--rail-ink)]" href="#" data-screen="home">Overview</a></li>
+        <li><a class="nav-item flex items-center gap-2 h-8 px-2.5 rounded-md transition-colors text-[var(--rail-ink)]" href="#" data-screen="alert">Alert Detail <span class="ml-auto text-[10px] font-semibold px-1.5 h-[18px] inline-flex items-center justify-center rounded bg-[var(--danger-600)] text-white tab-mono">3</span></a></li>
+        <li><a class="nav-item flex items-center gap-2 h-8 px-2.5 rounded-md transition-colors text-[var(--rail-ink)]" href="#" data-screen="scenarios">Scenario Modeler</a></li>
+        <li><a class="nav-item flex items-center gap-2 h-8 px-2.5 rounded-md transition-colors text-[var(--rail-ink)]" href="#" data-screen="execute">Execution Monitor</a></li>
+        <li><a class="nav-item flex items-center gap-2 h-8 px-2.5 rounded-md transition-colors text-[var(--rail-ink)]" href="#" data-screen="live">Live Dashboard</a></li>
+        <li><a class="nav-item flex items-center gap-2 h-8 px-2.5 rounded-md transition-colors text-[var(--rail-ink)]" href="#" data-screen="messaging">Customer Messaging</a></li>
+        <li><a class="nav-item flex items-center gap-2 h-8 px-2.5 rounded-md transition-colors text-[var(--rail-ink)]" href="#" data-screen="post">Post-Outage Report</a></li>
+      </ul>
+    </div>
+    <div class="px-3.5 mt-5"><div class="text-[10px] uppercase tracking-wider font-semibold text-[var(--rail-ink-muted)] mb-1.5 px-2">Workspace</div>
+      <ul class="space-y-0.5 text-[12.5px]">
+        <li><a class="nav-item flex items-center h-8 px-2.5 rounded-md text-[var(--rail-ink)]" href="#">Settings</a></li>
+        <li><a class="nav-item flex items-center h-8 px-2.5 rounded-md text-[var(--rail-ink)]" href="#">Help</a></li>
+      </ul>
+    </div>
+    <div class="mt-auto p-3.5 border-t border-[var(--rail-border)] flex items-center gap-2.5">
+      <div class="w-7 h-7 rounded-full bg-[var(--brand-600)] text-white text-[11px] font-semibold flex items-center justify-center">MJ</div>
+      <div class="flex-1 min-w-0 leading-tight"><div class="text-[12px] text-white">Mary Johnson</div><div class="text-[10.5px] text-[var(--rail-ink-muted)]">Manager</div></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="flex-1 min-w-0 flex flex-col">
+    <!-- Topbar -->
+    <header class="h-[52px] border-b border-[var(--line)] bg-white flex items-center px-6 gap-4">
+      <nav id="crumbs" class="flex items-center gap-2 text-[12.5px] text-[var(--ink-500)] min-w-0"></nav>
+      <div class="ml-auto flex items-center gap-2">
+        <div class="hidden md:flex items-center gap-2 h-8 px-2.5 rounded-md border border-[var(--line)] bg-[var(--surface-muted)] text-[12px] text-[var(--ink-400)] w-[280px]">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          Search outages, terminals, CGs…
+          <span class="ml-auto inline-flex items-center gap-0.5 text-[10px] text-[var(--ink-400)] border border-[var(--line)] rounded px-1 h-5 bg-white">⌘K</span>
+        </div>
+        <div class="hidden lg:flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-[var(--success-100)] bg-[var(--success-50)] text-[11.5px] text-[var(--success-700)] font-medium"><span class="w-1.5 h-1.5 rounded-full bg-[var(--success-600)]"></span>Live</div>
+        <button class="h-8 w-8 inline-flex items-center justify-center rounded-md border border-[var(--line)] hover:bg-[var(--surface-muted)] relative" aria-label="Notifications"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[var(--danger-600)]"></span></button>
+        <div class="w-8 h-8 rounded-full bg-[var(--brand-600)] text-white text-[11px] font-semibold flex items-center justify-center">MJ</div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-6 py-5 overflow-y-auto">
+      <!-- ============ HOME ============ -->
+      <section class="screen" data-screen="home">
+        <div class="mb-4">
+          <div class="text-[10.5px] uppercase tracking-wider font-semibold text-[var(--ink-400)]">FOH · Operations</div>
+          <div class="text-[20px] font-bold tracking-tight mt-0.5">Good afternoon, Mary</div>
+          <div class="text-[12.5px] text-[var(--ink-400)] mt-1">3 active outages · 14 consignees affected · $27,200 margin at risk</div>
+        </div>
+
+        <div class="rounded-lg border border-[#f3b8b1] bg-[#ffe5e2] px-4 py-3 mb-5 flex items-start gap-4">
+          <div class="flex-1"><div class="font-bold text-[13.5px] text-[#a02921] mb-0.5">Critical — Whiting, IN gasoline shutdown</div><div class="text-[12.5px] text-[#a02921]">14 consignees affected · 775K gal at risk · 5h estimated · Started 3:43 PM CT</div></div>
+          <button onclick="show('alert')" class="h-8 px-3 rounded-md bg-[var(--danger-600)] text-white text-[12px] font-semibold">Open alert</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-5">
+          <div class="bg-white border border-[var(--line)] rounded-lg p-4"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Active outages</div><div class="text-[22px] font-bold stat-num mt-1">3</div><div class="text-[11.5px] text-[var(--ink-400)] mt-0.5">1 critical · 2 monitoring</div></div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-4"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Consignees affected</div><div class="text-[22px] font-bold stat-num mt-1">14</div><div class="text-[11.5px] text-[var(--ink-400)] mt-0.5">9 branded · 5 unbranded</div></div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-4"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Volume at risk</div><div class="text-[22px] font-bold stat-num mt-1">775K <span class="text-[11px] font-medium text-[var(--ink-400)]">gal</span></div><div class="text-[11.5px] text-[var(--ink-400)] mt-0.5">RUL 540K · PUL 235K</div></div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-4"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Margin protected (24h)</div><div class="text-[22px] font-bold stat-num mt-1 text-[var(--success-700)]">$27.2K</div><div class="text-[11.5px] text-[var(--ink-400)] mt-0.5">via 12 reallocations</div></div>
+        </div>
+
+        <div class="bg-white border border-[var(--line)] rounded-lg overflow-hidden">
+          <div class="flex items-center justify-between px-4 py-3 border-b border-[var(--line)]"><div class="text-[13px] font-bold tracking-tight">Priority queue</div><div class="text-[11.5px] text-[var(--ink-400)]">Sorted by impact · auto-refresh 30s</div></div>
+          <table class="w-full text-[12.5px]">
+            <thead class="bg-[var(--surface-muted)] text-[10.5px] uppercase tracking-wider text-[var(--ink-400)]"><tr><th class="text-left font-semibold px-4 py-2">Outage</th><th class="text-left font-semibold px-4 py-2">Terminal</th><th class="text-left font-semibold px-4 py-2">CGs</th><th class="text-left font-semibold px-4 py-2">Gal at risk</th><th class="text-left font-semibold px-4 py-2">ETA</th><th class="text-left font-semibold px-4 py-2">Status</th><th></th></tr></thead>
+            <tbody class="divide-y divide-[var(--line)]">
+              <tr class="hover:bg-[var(--surface-muted)] cursor-pointer" onclick="show('alert')"><td class="px-4 py-2.5 font-semibold">OUT-2026-0521-001</td><td class="px-4 py-2.5">Whiting, IN</td><td class="px-4 py-2.5 stat-num">14</td><td class="px-4 py-2.5 stat-num">775,000</td><td class="px-4 py-2.5">~5h</td><td class="px-4 py-2.5"><span class="inline-flex items-center gap-1 px-2 h-5 rounded text-[10.5px] font-semibold bg-[var(--danger-100)] text-[var(--danger-700)]">Critical</span></td><td class="px-4 py-2.5 text-[var(--brand-600)] font-medium">Open →</td></tr>
+              <tr class="hover:bg-[var(--surface-muted)]"><td class="px-4 py-2.5 font-semibold">OUT-2026-0521-004</td><td class="px-4 py-2.5">Wood River, IL</td><td class="px-4 py-2.5 stat-num">6</td><td class="px-4 py-2.5 stat-num">180,000</td><td class="px-4 py-2.5">~2h</td><td class="px-4 py-2.5"><span class="inline-flex items-center gap-1 px-2 h-5 rounded text-[10.5px] font-semibold bg-[var(--warn-100)] text-[var(--warn-700)]">Watch</span></td><td class="px-4 py-2.5 text-[var(--ink-400)]">—</td></tr>
+              <tr class="hover:bg-[var(--surface-muted)]"><td class="px-4 py-2.5 font-semibold">OUT-2026-0521-007</td><td class="px-4 py-2.5">Toledo, OH</td><td class="px-4 py-2.5 stat-num">3</td><td class="px-4 py-2.5 stat-num">45,000</td><td class="px-4 py-2.5">~45m</td><td class="px-4 py-2.5"><span class="inline-flex items-center gap-1 px-2 h-5 rounded text-[10.5px] font-semibold bg-[var(--brand-100)] text-[var(--brand-700)]">Monitoring</span></td><td class="px-4 py-2.5 text-[var(--ink-400)]">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ ALERT DETAIL ============ -->
+      <section class="screen" data-screen="alert">
+        <div class="flex items-start justify-between gap-4 mb-4">
+          <div><div class="text-[10.5px] uppercase tracking-wider font-semibold text-[var(--ink-400)]">Outage OUT-2026-0521-001</div><div class="text-[20px] font-bold tracking-tight mt-0.5">Whiting, IN — gasoline shutdown</div><div class="text-[12.5px] text-[var(--ink-400)] mt-1">Started 3:43 PM CT · ETA ~5h · 14 consignees · 775,000 gal</div></div>
+          <div class="flex items-center gap-2"><button class="h-9 px-3 rounded-md border border-[var(--line)] bg-white text-[12.5px] font-medium">Defer 30 min</button><button onclick="show('scenarios')" class="h-9 px-3.5 rounded-md bg-[var(--brand-600)] text-white text-[12.5px] font-semibold">Model scenarios →</button></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 space-y-4">
+            <div class="bg-white border border-[var(--line)] rounded-lg p-4">
+              <div class="text-[13px] font-bold tracking-tight mb-3">Affected consignees · 14</div>
+              <table class="w-full text-[12px]">
+                <thead class="text-[10.5px] uppercase tracking-wider text-[var(--ink-400)]"><tr><th class="text-left font-semibold pb-2">CG #</th><th class="text-left font-semibold pb-2">Name</th><th class="text-left font-semibold pb-2">Product</th><th class="text-left font-semibold pb-2">Daily vol</th><th class="text-left font-semibold pb-2">Deny code</th></tr></thead>
+                <tbody class="divide-y divide-[var(--line)]">
+                  <tr><td class="py-2 font-semibold">CG-10421</td><td class="py-2">BP Amoco #4412 Naperville</td><td class="py-2">RUL+PUL</td><td class="py-2 stat-num">78,000</td><td class="py-2"><span class="text-[10.5px] font-mono bg-[var(--danger-100)] text-[var(--danger-700)] px-1.5 py-0.5 rounded">D-104</span></td></tr>
+                  <tr><td class="py-2 font-semibold">CG-10477</td><td class="py-2">BP Amoco #3291 Whiting</td><td class="py-2">RUL+PUL</td><td class="py-2 stat-num">67,500</td><td class="py-2"><span class="text-[10.5px] font-mono bg-[var(--danger-100)] text-[var(--danger-700)] px-1.5 py-0.5 rounded">D-104</span></td></tr>
+                  <tr><td class="py-2 font-semibold">CG-10512</td><td class="py-2">ampm #22180 Schaumburg</td><td class="py-2">RUL</td><td class="py-2 stat-num">66,000</td><td class="py-2"><span class="text-[10.5px] font-mono bg-[var(--danger-100)] text-[var(--danger-700)] px-1.5 py-0.5 rounded">D-104</span></td></tr>
+                  <tr><td class="py-2 font-semibold">CG-11823</td><td class="py-2">7-Eleven #31005 Chicago</td><td class="py-2">RUL+PUL</td><td class="py-2 stat-num">50,000</td><td class="py-2"><span class="text-[10.5px] font-mono bg-[var(--warn-100)] text-[var(--warn-700)] px-1.5 py-0.5 rounded">D-118</span></td></tr>
+                  <tr><td class="py-2 font-semibold">CG-12900</td><td class="py-2">Costco #77821 Downers Grove</td><td class="py-2">RUL</td><td class="py-2 stat-num">48,000</td><td class="py-2"><span class="text-[10.5px] font-mono bg-[var(--warn-100)] text-[var(--warn-700)] px-1.5 py-0.5 rounded">D-118</span></td></tr>
+                  <tr><td class="py-2 text-[var(--ink-400)] italic" colspan="5">+ 9 more consignees</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="bg-white border border-[var(--line)] rounded-lg p-4">
+              <div class="text-[13px] font-bold tracking-tight mb-2">Alternate terminal capacity</div>
+              <div class="grid grid-cols-3 gap-3 text-[12px]">
+                <div class="border border-[var(--line)] rounded-md p-3"><div class="font-semibold">Mt Vernon, IN</div><div class="text-[11.5px] text-[var(--ink-400)]">68 mi · 1h 40m</div><div class="mt-2 text-[var(--success-700)] font-semibold">420K gal available</div><div class="text-[11px] text-[var(--ink-400)] mt-0.5">Branded contract OK</div></div>
+                <div class="border border-[var(--line)] rounded-md p-3"><div class="font-semibold">Hammond, IN</div><div class="text-[11.5px] text-[var(--ink-400)]">14 mi · 25m</div><div class="mt-2 text-[var(--warn-700)] font-semibold">180K gal available</div><div class="text-[11px] text-[var(--ink-400)] mt-0.5">Unbranded only</div></div>
+                <div class="border border-[var(--line)] rounded-md p-3"><div class="font-semibold">Joliet, IL</div><div class="text-[11.5px] text-[var(--ink-400)]">42 mi · 55m</div><div class="mt-2 text-[var(--brand-700)] font-semibold">95K gal available</div><div class="text-[11px] text-[var(--ink-400)] mt-0.5">Spot lift</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="bg-white border border-[var(--line)] rounded-lg p-4"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Volume at risk</div><div class="text-[22px] font-bold stat-num mt-1">775,000 <span class="text-[11px] font-medium text-[var(--ink-400)]">gal</span></div><div class="text-[11.5px] text-[var(--ink-400)] mt-0.5">RUL 540K · PUL 235K</div></div>
+            <div class="bg-white border border-[var(--line)] rounded-lg p-4"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Margin at risk</div><div class="text-[22px] font-bold stat-num mt-1 text-[var(--danger-700)]">$27,200</div><div class="text-[11.5px] text-[var(--ink-400)] mt-0.5">Avg 3.5¢/gal protection</div></div>
+            <div class="rounded-lg border border-[#cfe1f7] bg-[#eaf3ff] p-4"><div class="text-[12px] font-bold text-[#0a4ea2] mb-1">Recommendation</div><div class="text-[12px] text-[#0a4ea2]">Run scenario "Lose Chicago" — moves 9 branded CGs to Mt Vernon, holds 5 contracted CGs at Whiting for restart.</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SCENARIOS ============ -->
+      <section class="screen" data-screen="scenarios">
+        <div class="flex items-start justify-between gap-4 mb-4">
+          <div><div class="text-[10.5px] uppercase tracking-wider font-semibold text-[var(--ink-400)]">Scenario modeler · OUT-2026-0521-001</div><div class="text-[20px] font-bold tracking-tight mt-0.5">Whiting outage — pick a play</div></div>
+          <div class="flex items-center gap-2"><button class="h-9 px-3 rounded-md border border-[var(--line)] bg-white text-[12.5px] font-medium">Save draft</button><button onclick="show('execute')" class="h-9 px-3.5 rounded-md bg-[var(--brand-600)] text-white text-[12.5px] font-semibold">Execute selected →</button></div>
+        </div>
+
+        <div class="flex items-center gap-2 mb-5 text-[11.5px]">
+          <div class="step-done inline-flex items-center gap-1.5 h-7 px-2.5 rounded border">1 · Identify</div>
+          <div class="step-done inline-flex items-center gap-1.5 h-7 px-2.5 rounded border">2 · Detail</div>
+          <div class="step-active inline-flex items-center gap-1.5 h-7 px-2.5 rounded border">3 · Model</div>
+          <div class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded border border-[var(--line)] text-[var(--ink-400)]">4 · Execute</div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-4 gap-3 mb-5" id="scenario-cards">
+          <button data-id="playbook" class="scenario-card text-left bg-white border border-[var(--line)] rounded-lg p-4" data-active="true">
+            <div class="flex items-center justify-between mb-1"><div class="font-bold text-[13px]">Playbook · Lose Chicago</div><span class="text-[10px] font-bold text-white bg-[#7c3aed] px-1.5 py-0.5 rounded">Pre-defined</span></div>
+            <div class="text-[11.5px] text-[var(--ink-400)] mb-3">Move 9 branded CGs to Mt Vernon; hold 5 contracted CGs at Whiting for restart.</div>
+            <div class="grid grid-cols-3 gap-2 text-center"><div><div class="text-[16px] font-bold stat-num">82%</div><div class="text-[10px] text-[var(--ink-400)]">Volume recovered</div></div><div><div class="text-[16px] font-bold stat-num">$22K</div><div class="text-[10px] text-[var(--ink-400)]">Margin saved</div></div><div><div class="text-[16px] font-bold stat-num">14</div><div class="text-[10px] text-[var(--ink-400)]">CGs notified</div></div></div>
+          </button>
+          <button data-id="a" class="scenario-card text-left bg-white border border-[var(--line)] rounded-lg p-4">
+            <div class="flex items-center justify-between mb-1"><div class="font-bold text-[13px]">Scenario A · Branded only</div><span class="text-[10px] font-bold text-[var(--ink-700)] bg-[var(--surface-sunken)] px-1.5 py-0.5 rounded">Conservative</span></div>
+            <div class="text-[11.5px] text-[var(--ink-400)] mb-3">Reroute only 9 branded CGs. Leave 5 unbranded unfulfilled — minimal contract risk.</div>
+            <div class="grid grid-cols-3 gap-2 text-center"><div><div class="text-[16px] font-bold stat-num">65%</div><div class="text-[10px] text-[var(--ink-400)]">Volume recovered</div></div><div><div class="text-[16px] font-bold stat-num">$14K</div><div class="text-[10px] text-[var(--ink-400)]">Margin saved</div></div><div><div class="text-[16px] font-bold stat-num">9</div><div class="text-[10px] text-[var(--ink-400)]">CGs notified</div></div></div>
+          </button>
+          <button data-id="b" class="scenario-card text-left bg-white border border-[var(--line)] rounded-lg p-4">
+            <div class="flex items-center justify-between mb-1"><div class="font-bold text-[13px]">Scenario B · Branded + Unbranded</div><span class="text-[10px] font-bold text-[var(--brand-700)] bg-[var(--brand-100)] px-1.5 py-0.5 rounded">Balanced</span></div>
+            <div class="text-[11.5px] text-[var(--ink-400)] mb-3">Move all 14 CGs to Mt Vernon and Hammond. Highest service level, normal margin.</div>
+            <div class="grid grid-cols-3 gap-2 text-center"><div><div class="text-[16px] font-bold stat-num">94%</div><div class="text-[10px] text-[var(--ink-400)]">Volume recovered</div></div><div><div class="text-[16px] font-bold stat-num">$25K</div><div class="text-[10px] text-[var(--ink-400)]">Margin saved</div></div><div><div class="text-[16px] font-bold stat-num">14</div><div class="text-[10px] text-[var(--ink-400)]">CGs notified</div></div></div>
+          </button>
+          <button data-id="c" class="scenario-card text-left bg-white border border-[var(--line)] rounded-lg p-4">
+            <div class="flex items-center justify-between mb-1"><div class="font-bold text-[13px]">Scenario C · All Gasoline split</div><span class="text-[10px] font-bold text-white bg-[#0b3d91] px-1.5 py-0.5 rounded">Aggressive</span></div>
+            <div class="text-[11.5px] text-[var(--ink-400)] mb-3">Split volume across Mt Vernon + Hammond + Joliet spot. Maximize recovery, accept spot cost.</div>
+            <div class="grid grid-cols-3 gap-2 text-center"><div><div class="text-[16px] font-bold stat-num">98%</div><div class="text-[10px] text-[var(--ink-400)]">Volume recovered</div></div><div><div class="text-[16px] font-bold stat-num">$27K</div><div class="text-[10px] text-[var(--ink-400)]">Margin saved</div></div><div><div class="text-[16px] font-bold stat-num">14</div><div class="text-[10px] text-[var(--ink-400)]">CGs notified</div></div></div>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-white border border-[var(--line)] rounded-lg p-4">
+            <div class="flex items-center justify-between mb-3"><div class="text-[13px] font-bold tracking-tight">Planned vs recovered volume — next 6 hrs (k gal cumulative)</div><div id="chart-legend" class="text-[11.5px] text-[var(--ink-500)]"></div></div>
+            <svg id="chart" viewBox="0 0 600 220" class="w-full h-auto"></svg>
+          </div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-4">
+            <div class="text-[13px] font-bold tracking-tight mb-2">Notify customers</div>
+            <div class="text-[12px] text-[var(--ink-500)] mb-3">14 drafts ready · Email + SMS for branded, Email-only for unbranded.</div>
+            <ul class="text-[12px] space-y-2 mb-4"><li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[var(--success-600)]"></span>14 of 14 contacts resolved</li><li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[var(--brand-600)]"></span>2 require manual review</li><li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[var(--ink-300)]"></span>BOLs reissued automatically</li></ul>
+            <button onclick="show('execute')" class="w-full h-9 rounded-md bg-[var(--brand-600)] text-white text-[12.5px] font-semibold">Execute scenario + notify</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ EXECUTE ============ -->
+      <section class="screen" data-screen="execute">
+        <div class="flex items-start justify-between gap-4 mb-4">
+          <div><div class="text-[10.5px] uppercase tracking-wider font-semibold text-[var(--ink-400)]">Execution monitor</div><div class="text-[20px] font-bold tracking-tight mt-0.5">Writing TABS allocations — Scenario B</div><div class="text-[12.5px] text-[var(--ink-400)] mt-1">14 CGs · 2 terminals · 0 errors · started 3:51 PM CT</div></div>
+          <div class="flex items-center gap-2"><button class="h-9 px-3 rounded-md border border-[var(--line)] bg-white text-[12.5px] font-medium">Pause</button><button class="h-9 px-3 rounded-md border border-[var(--danger-100)] bg-[var(--danger-50)] text-[var(--danger-700)] text-[12.5px] font-semibold">Rollback all</button><button onclick="show('live')" class="h-9 px-3.5 rounded-md bg-[var(--brand-600)] text-white text-[12.5px] font-semibold">View live →</button></div>
+        </div>
+        <div class="grid grid-cols-4 gap-3 mb-4">
+          <div class="bg-white border border-[var(--line)] rounded-lg p-3"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Successful writes</div><div class="text-[20px] font-bold stat-num text-[var(--success-700)] mt-0.5">11</div></div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-3"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">In flight</div><div class="text-[20px] font-bold stat-num text-[var(--brand-700)] mt-0.5">2</div></div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-3"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Retry</div><div class="text-[20px] font-bold stat-num text-[var(--warn-700)] mt-0.5">1</div></div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-3"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Queued</div><div class="text-[20px] font-bold stat-num mt-0.5">0</div></div>
+        </div>
+        <div class="bg-white border border-[var(--line)] rounded-lg overflow-hidden">
+          <table class="w-full text-[12.5px]">
+            <thead class="bg-[var(--surface-muted)] text-[10.5px] uppercase tracking-wider text-[var(--ink-400)]"><tr><th class="text-left font-semibold px-4 py-2">CG #</th><th class="text-left font-semibold px-4 py-2">Consignee</th><th class="text-left font-semibold px-4 py-2">Action</th><th class="text-left font-semibold px-4 py-2">Volume</th><th class="text-left font-semibold px-4 py-2">TABS status</th><th></th></tr></thead>
+            <tbody class="divide-y divide-[var(--line)]">
+              <tr><td class="px-4 py-2.5 font-semibold">CG-10421</td><td class="px-4 py-2.5">BP Amoco #4412</td><td class="px-4 py-2.5">Reallocate Whiting → Mt Vernon</td><td class="px-4 py-2.5 stat-num">78,000</td><td class="px-4 py-2.5"><span class="inline-flex items-center gap-1 px-2 h-5 rounded text-[10.5px] font-semibold bg-[var(--success-100)] text-[var(--success-700)]">Success</span></td><td class="px-4 py-2.5 text-[var(--ink-400)]">3:52 PM</td></tr>
+              <tr><td class="px-4 py-2.5 font-semibold">CG-10477</td><td class="px-4 py-2.5">BP Amoco #3291</td><td class="px-4 py-2.5">Reallocate Whiting → Mt Vernon</td><td class="px-4 py-2.5 stat-num">67,500</td><td class="px-4 py-2.5"><span class="inline-flex items-center gap-1 px-2 h-5 rounded text-[10.5px] font-semibold bg-[var(--success-100)] text-[var(--success-700)]">Success</span></td><td class="px-4 py-2.5 text-[var(--ink-400)]">3:52 PM</td></tr>
+              <tr><td class="px-4 py-2.5 font-semibold">CG-10512</td><td class="px-4 py-2.5">ampm #22180</td><td class="px-4 py-2.5">Reallocate Whiting → Hammond</td><td class="px-4 py-2.5 stat-num">66,000</td><td class="px-4 py-2.5"><span class="inline-flex items-center gap-1 px-2 h-5 rounded text-[10.5px] font-semibold bg-[var(--brand-100)] text-[var(--brand-700)]">In flight</span></td><td class="px-4 py-2.5 text-[var(--ink-400)]">—</td></tr>
+              <tr><td class="px-4 py-2.5 font-semibold">CG-11823</td><td class="px-4 py-2.5">7-Eleven #31005</td><td class="px-4 py-2.5">Reallocate Whiting → Hammond</td><td class="px-4 py-2.5 stat-num">50,000</td><td class="px-4 py-2.5"><span class="inline-flex items-center gap-1 px-2 h-5 rounded text-[10.5px] font-semibold bg-[var(--brand-100)] text-[var(--brand-700)]">In flight</span></td><td class="px-4 py-2.5 text-[var(--ink-400)]">—</td></tr>
+              <tr><td class="px-4 py-2.5 font-semibold">CG-12900</td><td class="px-4 py-2.5">Costco #77821</td><td class="px-4 py-2.5">Reallocate Whiting → Mt Vernon</td><td class="px-4 py-2.5 stat-num">48,000</td><td class="px-4 py-2.5"><span class="inline-flex items-center gap-1 px-2 h-5 rounded text-[10.5px] font-semibold bg-[var(--warn-100)] text-[var(--warn-700)]">Retry · TABS 503</span></td><td class="px-4 py-2.5 text-[var(--brand-600)] font-medium">Retry now</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ LIVE ============ -->
+      <section class="screen" data-screen="live">
+        <div class="flex items-start justify-between gap-4 mb-4"><div><div class="text-[10.5px] uppercase tracking-wider font-semibold text-[var(--ink-400)]">Live volume dashboard</div><div class="text-[20px] font-bold tracking-tight mt-0.5">Whiting recovery — last 4 hours</div><div class="text-[12.5px] text-[var(--ink-400)] mt-1">Updated 7:48 PM CT · 12 of 14 CGs on pace</div></div><div class="flex items-center gap-2"><span class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-[var(--success-100)] bg-[var(--success-50)] text-[11.5px] text-[var(--success-700)] font-medium"><span class="w-1.5 h-1.5 rounded-full bg-[var(--success-600)]"></span>Live · auto-refresh 30s</span><button onclick="show('post')" class="h-9 px-3.5 rounded-md bg-[var(--brand-600)] text-white text-[12.5px] font-semibold">Close out →</button></div></div>
+        <div class="grid grid-cols-4 gap-3 mb-4">
+          <div class="bg-white border border-[var(--line)] rounded-lg p-3"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Planned volume</div><div class="text-[20px] font-bold stat-num mt-0.5">775K</div></div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-3"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Loaded so far</div><div class="text-[20px] font-bold stat-num text-[var(--success-700)] mt-0.5">512K</div></div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-3"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Recovery rate</div><div class="text-[20px] font-bold stat-num mt-0.5">94%</div></div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-3"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Residual unrecovered</div><div class="text-[20px] font-bold stat-num text-[var(--warn-700)] mt-0.5">46K</div></div>
+        </div>
+        <div class="bg-white border border-[var(--line)] rounded-lg p-4 mb-4"><div class="text-[13px] font-bold tracking-tight mb-3">Planned vs actual lift — k gal/hour</div><svg id="live-chart" viewBox="0 0 800 220" class="w-full h-auto"></svg></div>
+
+        <div class="bg-white border border-[var(--line)] rounded-lg overflow-hidden">
+          <div class="flex items-center justify-between px-4 py-3 border-b border-[var(--line)]"><div class="text-[13px] font-bold tracking-tight">Per-consignee loading</div><div class="text-[11.5px] text-[var(--ink-400)]">7 of 14 shown</div></div>
+          <table class="w-full text-[12.5px]">
+            <thead class="bg-[var(--surface-muted)] text-[10.5px] uppercase tracking-wider text-[var(--ink-400)]"><tr><th class="text-left font-semibold px-4 py-2">CG</th><th class="text-left font-semibold px-4 py-2">Name</th><th class="text-left font-semibold px-4 py-2">Terminal</th><th class="text-left font-semibold px-4 py-2">Planned</th><th class="text-left font-semibold px-4 py-2">Loaded</th><th class="text-left font-semibold px-4 py-2">% recovery</th><th class="text-left font-semibold px-4 py-2">Status</th></tr></thead>
+            <tbody class="divide-y divide-[var(--line)]" id="live-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ MESSAGING ============ -->
+      <section class="screen" data-screen="messaging">
+        <div class="flex items-start justify-between gap-4 mb-4"><div><div class="text-[10.5px] uppercase tracking-wider font-semibold text-[var(--ink-400)]">Customer messaging</div><div class="text-[20px] font-bold tracking-tight mt-0.5">End-of-Outage · Merge Back</div><div class="text-[12.5px] text-[var(--ink-400)] mt-1">Chicago back online · 7:52 PM CT</div></div><div class="flex items-center gap-2"><button class="h-9 px-3 rounded-md border border-[var(--line)] bg-white text-[12.5px] font-medium">Defer 30 min</button><button class="h-9 px-3.5 rounded-md text-white text-[12.5px] font-semibold" style="background:linear-gradient(90deg,#1d4ed8,#7c3aed)">Execute Reverse Move + Send All</button></div></div>
+
+        <div class="flex flex-wrap gap-2 mb-4">
+          <span class="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-[var(--line)] bg-white text-[11.5px]"><span class="text-[var(--ink-400)]">Event:</span><span class="font-semibold">OUT-2026-04-15-001</span></span>
+          <span class="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-[var(--line)] bg-white text-[11.5px]"><span class="text-[var(--ink-400)]">Duration:</span><span class="font-semibold">5 hr 9 min</span></span>
+          <span class="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-[var(--line)] bg-white text-[11.5px]"><span class="text-[var(--ink-400)]">Gal diverted:</span><span class="font-semibold">775,000</span></span>
+          <span class="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-[var(--line)] bg-white text-[11.5px]"><span class="text-[var(--ink-400)]">Margin protected:</span><span class="font-semibold">$27,200</span></span>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div class="xl:col-span-4 bg-white border border-[var(--line)] rounded-lg p-4">
+            <div class="flex items-start justify-between gap-3 mb-3"><div class="text-[13px] font-bold tracking-tight">Reverse Move Allocation · Preview</div><span class="text-[10.5px] font-semibold text-[var(--brand-700)] bg-[var(--brand-50)] border border-[var(--brand-100)] rounded px-2 py-1 leading-tight">14 CGs · 2 products · 2 channels</span></div>
+            <div class="text-[10px] uppercase tracking-wider font-semibold text-[var(--ink-400)] mt-3 mb-1">Part 1 · Volume attribution (Whiting → Chicago)</div>
+            <div class="divide-y divide-[var(--line)] text-[12px]">
+              <div class="py-2 flex justify-between gap-3"><span class="text-[var(--ink-500)]">Lifted at Whiting during outage</span><span class="font-semibold text-right">512,800 gal (66% of 775K moved)</span></div>
+              <div class="py-2 flex justify-between gap-3"><span class="text-[var(--ink-500)]">Action</span><span class="font-semibold text-right">Add 512,800 gal lifted to original Chicago allocations (per CG)</span></div>
+              <div class="py-2 flex justify-between gap-3"><span class="text-[var(--ink-500)]">Un-lifted residual</span><span class="font-semibold text-right">262,200 gal — remove from Whiting allocations (no double-count)</span></div>
+            </div>
+            <div class="text-[10px] uppercase tracking-wider font-semibold text-[var(--ink-400)] mt-3 mb-1">Part 2 · Allocation lock & GPO cleanup</div>
+            <div class="divide-y divide-[var(--line)] text-[12px]">
+              <div class="py-2 flex justify-between gap-3"><span class="text-[var(--ink-500)]">Restore Whiting locks</span><span class="font-semibold text-right">Unbranded rack 0% → 150% (pre-outage) · Unbranded contract 100% → 100%</span></div>
+              <div class="py-2 flex justify-between gap-3"><span class="text-[var(--ink-500)]">Cancel emergency GPOs</span><span class="font-semibold text-right">3 emergency GPOs at Mt Vernon</span></div>
+              <div class="py-2 flex justify-between gap-3"><span class="text-[var(--ink-500)]">Settlement</span><span class="font-semibold text-right">Reconcile to original priced contracts</span></div>
+            </div>
+          </div>
+
+          <div class="xl:col-span-8 bg-white border border-[var(--line)] rounded-lg p-4">
+            <div class="flex items-start justify-between gap-3 mb-3"><div class="text-[13px] font-bold tracking-tight">Customer messaging queue</div><div class="text-[11.5px] text-[var(--ink-400)] text-right">Auto-drafted · approve to send<br/>~2.5 hrs of manual calls saved</div></div>
+            <table class="w-full text-[12px]">
+              <thead class="text-[10.5px] uppercase tracking-wider text-[var(--ink-400)]"><tr><th class="text-left font-semibold pb-2 w-6"></th><th class="text-left font-semibold pb-2">Consignee</th><th class="text-left font-semibold pb-2">Channel</th><th class="text-left font-semibold pb-2">Draft preview</th><th class="text-left font-semibold pb-2">Status</th></tr></thead>
+              <tbody class="divide-y divide-[var(--line)]">
+                <tr><td class="py-2"><input type="checkbox" checked class="accent-[#dc2626]" /></td><td class="py-2 font-semibold">BP Amoco #4412</td><td class="py-2"><span class="inline-flex items-center px-2 h-5 rounded text-[10.5px] bg-[var(--brand-50)] text-[var(--brand-700)] border border-[var(--brand-100)] font-semibold">Email</span></td><td class="py-2 text-[var(--ink-500)] italic">"Chicago is back online. Tonight's remaining allocation (19.8K gal RUL) restores at Chicago at 8 PM…"</td><td class="py-2"><span class="inline-flex items-center px-2 h-5 rounded text-[10.5px] bg-[var(--warn-100)] text-[var(--warn-700)] font-semibold">Review</span></td></tr>
+                <tr><td class="py-2"><input type="checkbox" checked class="accent-[#dc2626]" /></td><td class="py-2 font-semibold">BP Amoco #3291</td><td class="py-2"><span class="inline-flex items-center px-2 h-5 rounded text-[10.5px] bg-[var(--brand-50)] text-[var(--brand-700)] border border-[var(--brand-100)] font-semibold">Email</span></td><td class="py-2 text-[var(--ink-500)] italic">"Chicago is back online. 18.2K gal RUL restores at Chicago at 8 PM. No action needed."</td><td class="py-2"><span class="inline-flex items-center px-2 h-5 rounded text-[10.5px] bg-[var(--warn-100)] text-[var(--warn-700)] font-semibold">Review</span></td></tr>
+                <tr><td class="py-2"><input type="checkbox" checked class="accent-[#dc2626]" /></td><td class="py-2 font-semibold">ampm #22180</td><td class="py-2"><span class="inline-flex items-center px-2 h-5 rounded text-[10.5px] bg-[var(--violet-50)] text-[var(--violet-600)] border border-[var(--violet-50)] font-semibold">SMS+Email</span></td><td class="py-2 text-[var(--ink-500)] italic">"Chicago online. Your remaining RUL allocation restores 8 PM. Thanks for your patience."</td><td class="py-2"><span class="inline-flex items-center px-2 h-5 rounded text-[10.5px] bg-[var(--warn-100)] text-[var(--warn-700)] font-semibold">Review</span></td></tr>
+                <tr><td class="py-2"><input type="checkbox" checked class="accent-[#dc2626]" /></td><td class="py-2 font-semibold">7-Eleven #31005</td><td class="py-2"><span class="inline-flex items-center px-2 h-5 rounded text-[10.5px] bg-[var(--brand-50)] text-[var(--brand-700)] border border-[var(--brand-100)] font-semibold">Email</span></td><td class="py-2 text-[var(--ink-500)] italic">"Service restored at Chicago. Tonight's remaining allocation is back."</td><td class="py-2"><span class="inline-flex items-center px-2 h-5 rounded text-[10.5px] bg-[var(--success-100)] text-[var(--success-700)] font-semibold">Approved</span></td></tr>
+                <tr><td class="py-2"><input type="checkbox" class="accent-[#dc2626]" /></td><td class="py-2 font-semibold">Costco #77821</td><td class="py-2"><span class="inline-flex items-center px-2 h-5 rounded text-[10.5px] bg-[var(--brand-50)] text-[var(--brand-700)] border border-[var(--brand-100)] font-semibold">Email</span></td><td class="py-2 text-[var(--ink-500)] italic">"Chicago online. Costco carrier: recommend pausing Whiting, IN pickups after 8:15 PM."</td><td class="py-2"><span class="inline-flex items-center px-2 h-5 rounded text-[10.5px] bg-[#ffe5d6] text-[#a05300] font-semibold">Needs review · pacing flag</span></td></tr>
+                <tr><td class="py-3 text-center text-[var(--ink-400)] italic" colspan="5">+ 9 more consignees</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ POST ============ -->
+      <section class="screen" data-screen="post">
+        <div class="flex items-start justify-between gap-4 mb-4"><div><div class="text-[10.5px] uppercase tracking-wider font-semibold text-[var(--ink-400)]">Post-Outage report · OUT-2026-0521-001</div><div class="text-[20px] font-bold tracking-tight mt-0.5">Whiting outage — closed at 8:52 PM CT</div><div class="text-[12.5px] text-[var(--ink-400)] mt-1">5 hr 9 min · 775,000 gal recovered (94%) · $27,200 margin protected</div></div><div class="flex items-center gap-2"><button class="h-9 px-3 rounded-md border border-[var(--line)] bg-white text-[12.5px] font-medium">Export PDF</button><button class="h-9 px-3.5 rounded-md bg-[var(--brand-600)] text-white text-[12.5px] font-semibold">Mark closed</button></div></div>
+        <div class="grid grid-cols-4 gap-3 mb-4">
+          <div class="bg-white border border-[var(--line)] rounded-lg p-3"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Volume recovered</div><div class="text-[20px] font-bold stat-num mt-0.5">729K / 775K</div><div class="text-[11px] text-[var(--ink-400)]">94% recovery</div></div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-3"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Margin protected</div><div class="text-[20px] font-bold stat-num text-[var(--success-700)] mt-0.5">$27,200</div></div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-3"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">CGs served</div><div class="text-[20px] font-bold stat-num mt-0.5">14 / 14</div></div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-3"><div class="text-[10.5px] uppercase font-semibold tracking-wider text-[var(--ink-400)]">Manual hours saved</div><div class="text-[20px] font-bold stat-num mt-0.5">~18 hrs</div></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-white border border-[var(--line)] rounded-lg p-4">
+            <div class="text-[13px] font-bold tracking-tight mb-3">Event timeline</div>
+            <ul class="space-y-2.5 text-[12.5px]">
+              <li class="flex gap-3"><span class="text-[var(--ink-400)] tab-mono w-16">3:43 PM</span><span><b>Outage detected</b> · Whiting RUL valve fault · 14 CGs flagged automatically.</span></li>
+              <li class="flex gap-3"><span class="text-[var(--ink-400)] tab-mono w-16">3:48 PM</span><span><b>Scenario B selected</b> · Mary Johnson approved branded + unbranded reroute.</span></li>
+              <li class="flex gap-3"><span class="text-[var(--ink-400)] tab-mono w-16">3:51 PM</span><span><b>TABS writes started</b> · 11/14 succeeded on first attempt, 1 retry (Costco).</span></li>
+              <li class="flex gap-3"><span class="text-[var(--ink-400)] tab-mono w-16">3:55 PM</span><span><b>Notifications sent</b> · 14 emails, 9 SMS, 0 bounces.</span></li>
+              <li class="flex gap-3"><span class="text-[var(--ink-400)] tab-mono w-16">7:52 PM</span><span><b>Chicago back online</b> · Reverse-move drafts generated for review.</span></li>
+              <li class="flex gap-3"><span class="text-[var(--ink-400)] tab-mono w-16">8:52 PM</span><span><b>Outage closed</b> · 12/14 CGs at 100% recovery, 2 at 88-93%.</span></li>
+            </ul>
+          </div>
+          <div class="bg-white border border-[var(--line)] rounded-lg p-4">
+            <div class="text-[13px] font-bold tracking-tight mb-2">What worked</div>
+            <ul class="text-[12px] space-y-1.5 text-[var(--success-700)] mb-4"><li>· Pre-defined playbook resolved decision in 5 min</li><li>· TABS retries handled Costco 503 automatically</li><li>· Auto-drafted comms saved ~2.5 hrs of calls</li></ul>
+            <div class="text-[13px] font-bold tracking-tight mb-2">Improvements</div>
+            <ul class="text-[12px] space-y-1.5 text-[var(--warn-700)]"><li>· Hammond capacity check ran late (2 min delay)</li><li>· Spot lift at Joliet not modeled in Scenario B</li></ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ---------- screen routing ---------- */
+const breadcrumbsMap = {
+  home: [['Fuel Ops Hub','home']],
+  alert: [['Fuel Ops Hub','home'],['Alerts','home'],['OUT-2026-0521-001','alert']],
+  scenarios: [['Fuel Ops Hub','home'],['Alerts','home'],['OUT-2026-0521-001','alert'],['Scenarios','scenarios']],
+  execute: [['Fuel Ops Hub','home'],['Alerts','home'],['OUT-2026-0521-001','alert'],['Execute','execute']],
+  live: [['Fuel Ops Hub','home'],['Alerts','home'],['OUT-2026-0521-001','alert'],['Live','live']],
+  messaging: [['Fuel Ops Hub','home'],['Customer Messaging','messaging']],
+  post: [['Fuel Ops Hub','home'],['Alerts','home'],['OUT-2026-0521-001','alert'],['Post-Outage','post']],
+};
+function show(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.dataset.screen===name));
+  document.querySelectorAll('.nav-item').forEach(a=>a.dataset.active=(a.dataset.screen===name));
+  const cr = breadcrumbsMap[name] || [];
+  document.getElementById('crumbs').innerHTML = cr.map((c,i)=>{
+    const sep = i<cr.length-1 ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>' : '';
+    const last = i===cr.length-1;
+    return `<a href="#" onclick="show('${c[1]}');return false" class="${last?'text-[var(--ink-900)] font-semibold':'hover:text-[var(--ink-900)]'}">${c[0]}</a>${sep?'<span class="mx-0.5">'+sep+'</span>':''}`;
+  }).join('');
+  if(name==='scenarios') drawChart('playbook');
+  if(name==='live') { drawLive(); renderLiveTable(); }
+}
+document.querySelectorAll('.nav-item').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();show(a.dataset.screen)}));
+
+/* ---------- scenario chart ---------- */
+const SCN = {
+  playbook:{label:'Recovered (Playbook · Lose Chicago)',accent:'#7c3aed',
+    rows:[{t:'3 PM',p:60,r:58},{t:'4 PM',p:80,r:70},{t:'5 PM',p:100,r:84},{t:'6 PM',p:130,r:102},{t:'7 PM',p:150,r:120},{t:'8 PM',p:170,r:140}]},
+  a:{label:'Recovered (Scenario A · Branded only)',accent:'#059669',
+    rows:[{t:'3 PM',p:60,r:48},{t:'4 PM',p:80,r:58},{t:'5 PM',p:100,r:70},{t:'6 PM',p:130,r:85},{t:'7 PM',p:150,r:96},{t:'8 PM',p:170,r:110}]},
+  b:{label:'Recovered (Scenario B · Branded + Unbranded)',accent:'#059669',
+    rows:[{t:'3 PM',p:60,r:60},{t:'4 PM',p:80,r:75},{t:'5 PM',p:100,r:90},{t:'6 PM',p:130,r:110},{t:'7 PM',p:150,r:135},{t:'8 PM',p:170,r:160}]},
+  c:{label:'Recovered (Scenario C · All Gasoline split)',accent:'#0b3d91',
+    rows:[{t:'3 PM',p:60,r:62},{t:'4 PM',p:80,r:78},{t:'5 PM',p:100,r:96},{t:'6 PM',p:130,r:122},{t:'7 PM',p:150,r:144},{t:'8 PM',p:170,r:164}]},
+};
+function drawChart(id){
+  const svg=document.getElementById('chart'); if(!svg) return;
+  const W=600,H=220,pad={l:36,r:12,t:10,b:26}, d=SCN[id], rows=d.rows;
+  const maxY=180, x=i=>pad.l+i*((W-pad.l-pad.r)/(rows.length-1)), y=v=>H-pad.b-(v/maxY)*(H-pad.t-pad.b);
+  const grid=[0,45,90,135,180].map(v=>`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f5"/><text x="${pad.l-6}" y="${y(v)+3}" text-anchor="end" fill="#94a3b8" font-size="10">${v}k</text>`).join('');
+  const xLabels=rows.map((r,i)=>`<text x="${x(i)}" y="${H-8}" text-anchor="middle" fill="#94a3b8" font-size="10">${r.t}</text>`).join('');
+  const path=(key,color,dash='')=>{const pts=rows.map((r,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(r[key]).toFixed(1)}`).join(' ');return `<path d="${pts}" fill="none" stroke="${color}" stroke-width="2" ${dash?`stroke-dasharray="${dash}"`:''}/>`+rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r[key])}" r="3" fill="${color}"/>`).join('')};
+  svg.innerHTML = grid + xLabels + path('p','#94a3b8','4 4') + path('r',d.accent);
+  document.getElementById('chart-legend').innerHTML = `<span class="inline-flex items-center gap-1 mr-3"><span class="w-3 h-px border-t-2 border-dashed border-[#94a3b8]"></span>Planned</span><span class="inline-flex items-center gap-1"><span class="w-3 h-0.5" style="background:${d.accent}"></span>${d.label}</span>`;
+}
+document.querySelectorAll('#scenario-cards .scenario-card').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('#scenario-cards .scenario-card').forEach(b=>b.dataset.active='false');
+    btn.dataset.active='true'; drawChart(btn.dataset.id);
+  });
+});
+
+/* ---------- live chart ---------- */
+function drawLive(){
+  const svg=document.getElementById('live-chart'); if(!svg) return;
+  const W=800,H=220,pad={l:36,r:12,t:10,b:26};
+  const rows=[{t:'4 PM',p:45,a:40},{t:'5 PM',p:90,a:78},{t:'6 PM',p:160,a:148},{t:'7 PM',p:240,a:228},{t:'8 PM',p:340,a:332},{t:'9 PM',p:460,a:438},{t:'10 PM',p:560,a:512}];
+  const maxY=600,x=i=>pad.l+i*((W-pad.l-pad.r)/(rows.length-1)),y=v=>H-pad.b-(v/maxY)*(H-pad.t-pad.b);
+  const grid=[0,150,300,450,600].map(v=>`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f5"/><text x="${pad.l-6}" y="${y(v)+3}" text-anchor="end" fill="#94a3b8" font-size="10">${v}k</text>`).join('');
+  const xLabels=rows.map((r,i)=>`<text x="${x(i)}" y="${H-8}" text-anchor="middle" fill="#94a3b8" font-size="10">${r.t}</text>`).join('');
+  const path=(key,color,dash='')=>{const pts=rows.map((r,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(r[key]).toFixed(1)}`).join(' ');return `<path d="${pts}" fill="none" stroke="${color}" stroke-width="2" ${dash?`stroke-dasharray="${dash}"`:''}/>`};
+  svg.innerHTML = grid + xLabels + path('p','#94a3b8','4 4') + path('a','#1d4ed8');
+}
+function renderLiveTable(){
+  const data=[
+    ['CG-10421','BP Amoco #4412','Whiting','78,000','76,100','98%','green','On pace'],
+    ['CG-10477','BP Amoco #3291','Whiting','67,500','64,800','96%','green','On pace'],
+    ['CG-10512','ampm #22180','Whiting','66,000','61,300','93%','green','On pace'],
+    ['CG-11823','7-Eleven #31005','Whiting','50,000','44,200','88%','blue','Catching up'],
+    ['CG-12900','Costco #77821','Whiting','48,000','38,400','80%','orange','Watch · dwell'],
+    ['CG-13004','Thorntons #1104','Mt Vernon (spot)','45,000','43,800','97%','green','Spot lift'],
+    ['CG-13208','BP Amoco #5510','Whiting','40,000','37,200','93%','green','On pace'],
+  ];
+  const tones={green:'bg-[#d1fae5] text-[#047857]',blue:'bg-[#dbe7ff] text-[#1e40af]',orange:'bg-[#ffe5d6] text-[#a05300]'};
+  document.getElementById('live-tbody').innerHTML = data.map(r=>`<tr><td class="px-4 py-2.5 font-semibold">${r[0]}</td><td class="px-4 py-2.5">${r[1]}</td><td class="px-4 py-2.5">${r[2]}</td><td class="px-4 py-2.5 stat-num">${r[3]}</td><td class="px-4 py-2.5 stat-num">${r[4]}</td><td class="px-4 py-2.5 stat-num font-semibold">${r[5]}</td><td class="px-4 py-2.5"><span class="inline-flex items-center px-2 h-5 rounded text-[10.5px] font-semibold ${tones[r[6]]}">${r[7]}</span></td></tr>`).join('');
+}
+
+show('home');
+</script>
+</body>
+</html>
